@@ -56,9 +56,9 @@ If **Settings → General → Command line interface** is on, you can do the tes
 
 ```sh
 obsidian open path="Unlabeled.md"
-obsidian command id=0rwx:set-0
-obsidian commands filter=0rwx
+obsidian command id=ai-labels:set-0
+obsidian commands filter=ai-labels
 obsidian dev:screenshot path=/tmp/shot.png
 ```
 
-The command identifiers are `0rwx:set-0`, `0rwx:set-r`, `0rwx:set-w`, `0rwx:set-x`, and `0rwx:remove`.
+The command identifiers are `ai-labels:set-0`, `ai-labels:set-r`, `ai-labels:set-w`, `ai-labels:set-x`, and `ai-labels:remove`.

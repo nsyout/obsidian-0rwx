@@ -35,7 +35,7 @@ VAULT_PATH := $(patsubst ~/%,$(HOME)/%,$(patsubst ~,$(HOME),$(VAULT)))
 install-local: build
 	@if [ -z "$(VAULT)" ]; then echo "Usage: make install-local VAULT=/path/to/vault" >&2; exit 1; fi
 	@if [ ! -d "$(VAULT_PATH)/.obsidian" ]; then echo "$(VAULT_PATH) doesn't look like an Obsidian vault (no .obsidian/)" >&2; exit 1; fi
-	@PLUGIN_DIR="$(VAULT_PATH)/.obsidian/plugins/0rwx"; \
+	@PLUGIN_DIR="$(VAULT_PATH)/.obsidian/plugins/ai-labels"; \
 	  mkdir -p "$$PLUGIN_DIR"; \
 	  cp main.js manifest.json styles.css "$$PLUGIN_DIR/"; \
 	  echo "Installed 0rwx AI Labels into $$PLUGIN_DIR. Reload Obsidian or toggle the plugin to pick up the build."
