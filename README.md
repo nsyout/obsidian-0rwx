@@ -35,7 +35,23 @@ The settings.
 
 ## Installation
 
-The plugin is not in the Community Plugins browser.
+### Install from the Community Plugins browser
+
+1. In Obsidian, open **Settings → Community plugins**.
+2. If Restricted mode is on, turn off Restricted mode.
+3. Select **Browse**.
+4. Search for **0rwx AI Labels**.
+5. Install the plugin.
+6. Enable the plugin.
+
+Result: the commands in [Commands](#commands) are in the command palette.
+
+### Install from a release
+
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/nsyout/obsidian-0rwx/releases/latest).
+2. Copy the three files into `<vault>/.obsidian/plugins/ai-labels/`.
+3. Reload Obsidian.
+4. Enable **0rwx AI Labels** in **Settings → Community plugins**.
 
 ### Install from source
 
@@ -45,20 +61,8 @@ You must have Node 26, npm, and `make`.
 2. Open a terminal in the repository folder.
 3. Run `npm install`.
 4. Run `make install-local VAULT=/path/to/vault`. Replace `/path/to/vault` with the path of your vault.
-5. In Obsidian, open **Settings → Community plugins**.
-6. If Restricted mode is on, turn off Restricted mode.
-7. Enable **0rwx AI Labels**.
-
-Result: the commands in [Commands](#commands) are in the command palette.
-
-### Install from a release
-
-Do this procedure only if the [Releases page](https://github.com/nsyout/obsidian-0rwx/releases) shows a release.
-
-1. Download `main.js`, `manifest.json`, and `styles.css` from the latest release.
-2. Copy the three files into `<vault>/.obsidian/plugins/0rwx/`.
-3. Reload Obsidian.
-4. Enable **0rwx AI Labels** in **Settings → Community plugins**.
+5. Reload Obsidian.
+6. Enable **0rwx AI Labels** in **Settings → Community plugins**.
 
 ## Labels
 

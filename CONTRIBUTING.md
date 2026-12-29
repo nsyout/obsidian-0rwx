@@ -85,7 +85,7 @@ Do this procedure before each release.
 1. Do the installation procedure in [test-vault/README.md](./test-vault/README.md).
 2. Do each check in the Checks section of that file.
 
-To install the build into a different vault, run `make install-local VAULT=/path/to/vault`. The command builds the plugin. Then the command copies `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/0rwx/` in that vault.
+To install the build into a different vault, run `make install-local VAULT=/path/to/vault`. The command builds the plugin. Then the command copies `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/ai-labels/` in that vault.
 
 ## Lint
 
@@ -166,18 +166,6 @@ A merge does not publish a release. A release is a different procedure.
 On a branch, the script compares the branch with `main`. On `main`, the script compares `main` with the last tag.
 
 The script shows colors when the output is a terminal. Set `NO_COLOR` to disable the colors. Set `FORCE_COLOR` to keep the colors in a pipe.
-
-## First release
-
-`package.json` contains version `0.1.0`, and no tag exists. `make release` sees this state as a release that did not complete.
-
-1. If you want release notes that a person wrote, add a `## [0.1.0]` section to `CHANGELOG.md`. Merge the change.
-2. Do the procedure in [Manual test in Obsidian](#manual-test-in-obsidian).
-3. On `main`, run `npm run qa`. In this state, `make release` does not run the checks.
-4. Run `make release`.
-5. At the prompt `Finish releasing 0.1.0? [Y/n]:`, press Enter.
-
-Result: the script pushes the tag `0.1.0`, and the release workflow publishes the release.
 
 ## Release procedure
 
