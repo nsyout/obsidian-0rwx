@@ -1,0 +1,9 @@
+{
+  "id": "0rwx",
+  "name": "0rwx AI Labels",
+  "version": "0.1.0",
+  "minAppVersion": "1.13.0",
+  "description": "Say how much of a note AI made, following 0rwx: an ai property in its frontmatter and a watermark.",
+  "author": "nsyout",
+  "isDesktopOnly": false
+}

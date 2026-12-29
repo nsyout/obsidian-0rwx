@@ -1,0 +1,181 @@
+import {
+  type App,
+  MarkdownView,
+  Notice,
+  Plugin,
+  PluginSettingTab,
+  type SettingDefinitionItem,
+  type TFile,
+} from "obsidian";
+import { type AILabel, LABELS, TITLES, labelIn, setLabel } from "./label";
+
+export interface AILabelSettings {
+  /** Whether notes show the stamp of their label. */
+  showWatermark: boolean;
+  /** Whether a note without a label shows a fainter `ai:?` stamp. */
+  showUnlabeled: boolean;
+}
+
+export const DEFAULT_SETTINGS: AILabelSettings = {
+  showWatermark: true,
+  showUnlabeled: true,
+};
+
+const WATERMARK_CLASS = "ai-label-watermark";
+
+export default class AILabelPlugin extends Plugin {
+  settings: AILabelSettings = DEFAULT_SETTINGS;
+  /** Each open note's stamp, kept so it is changed in place and removed on unload. */
+  private readonly watermarks = new WeakMap<MarkdownView, HTMLElement>();
+
+  async onload(): Promise<void> {
+    this.settings = {
+      ...DEFAULT_SETTINGS,
+      ...((await this.loadData()) as Partial<AILabelSettings> | null),
+    };
+
+    for (const label of LABELS) {
+      this.addCommand({
+        id: `set-${label}`,
+        name: `${TITLES[label]} (${label})`,
+        // Not offered for the label the note already has.
+        checkCallback: (checking) => {
+          const file = this.activeNote();
+          if (!file || this.labelOf(file) === label) return false;
+          if (!checking) void this.setLabel(file, label);
+          return true;
+        },
+      });
+    }
+    this.addCommand({
+      id: "remove",
+      name: "Remove label",
+      checkCallback: (checking) => {
+        const file = this.activeNote();
+        if (!file || this.labelOf(file) === null) return false;
+        if (!checking) void this.setLabel(file, null);
+        return true;
+      },
+    });
+
+    this.addSettingTab(new AILabelSettingTab(this.app, this));
+
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.refreshWatermarks()));
+    this.registerEvent(this.app.workspace.on("file-open", () => this.refreshWatermarks()));
+    this.registerEvent(this.app.metadataCache.on("changed", () => this.refreshWatermarks()));
+    this.app.workspace.onLayoutReady(() => this.refreshWatermarks());
+  }
+
+  onunload(): void {
+    for (const view of this.markdownViews()) this.removeWatermark(view);
+  }
+
+  async saveSettings(): Promise<void> {
+    await this.saveData(this.settings);
+    this.refreshWatermarks();
+  }
+
+  /** The note in the active tab, `null` when it shows anything else. */
+  private activeNote(): TFile | null {
+    const file = this.app.workspace.getActiveFile();
+    return file?.extension === "md" ? file : null;
+  }
+
+  private labelOf(file: TFile): AILabel | null {
+    return labelIn(this.app.metadataCache.getFileCache(file)?.frontmatter);
+  }
+
+  /** Sets the note's AI label, or removes it for `null`. */
+  private async setLabel(file: TFile, label: AILabel | null): Promise<void> {
+    try {
+      await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) =>
+        setLabel(frontmatter, label),
+      );
+    } catch {
+      new Notice(`Could not set the AI label: the frontmatter of ${file.basename} can't be read.`);
+    }
+  }
+
+  private markdownViews(): MarkdownView[] {
+    return this.app.workspace
+      .getLeavesOfType("markdown")
+      .map((leaf) => leaf.view)
+      .filter((view): view is MarkdownView => view instanceof MarkdownView);
+  }
+
+  /**
+   * A faint stamp of each open note's AI label in its top corner, so a reader notices it without
+   * it getting in the way. A note without a label gets a fainter `ai:?`, unless Settings turns
+   * that off.
+   */
+  private refreshWatermarks(): void {
+    for (const view of this.markdownViews()) {
+      const label = view.file ? this.labelOf(view.file) : null;
+      const isShown =
+        this.settings.showWatermark &&
+        view.file !== null &&
+        (label !== null || this.settings.showUnlabeled);
+      if (!isShown) {
+        this.removeWatermark(view);
+        continue;
+      }
+      const stamp = this.watermarks.get(view) ?? view.contentEl.createDiv({ cls: WATERMARK_CLASS });
+      this.watermarks.set(view, stamp);
+      stamp.setAttribute("aria-hidden", "true");
+      stamp.toggleClass("is-unlabeled", label === null);
+      stamp.empty();
+      stamp.createDiv({ cls: `${WATERMARK_CLASS}-code`, text: `ai:${label ?? "?"}` });
+      stamp.createDiv({
+        cls: `${WATERMARK_CLASS}-title`,
+        text: label ? TITLES[label] : "No label",
+      });
+    }
+  }
+
+  private removeWatermark(view: MarkdownView): void {
+    this.watermarks.get(view)?.remove();
+    this.watermarks.delete(view);
+  }
+}
+
+class AILabelSettingTab extends PluginSettingTab {
+  private readonly plugin: AILabelPlugin;
+
+  constructor(app: App, plugin: AILabelPlugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  getSettingDefinitions(): SettingDefinitionItem<keyof AILabelSettings>[] {
+    return [
+      {
+        name: "Watermark",
+        desc: "Show a faint stamp of each note's AI label in its top right corner.",
+        control: { type: "toggle", key: "showWatermark" },
+      },
+      {
+        name: "Unlabeled notes",
+        desc: "Show a fainter stamp on notes without a label. Needs the watermark on.",
+        control: { type: "toggle", key: "showUnlabeled" },
+      },
+    ];
+  }
+
+  // Settings live on the plugin and persist through saveSettings(), not in the
+  // vault config the base implementation reads, so both halves are overridden.
+  getControlValue(key: string): unknown {
+    return isSettingKey(key) ? this.plugin.settings[key] : undefined;
+  }
+
+  async setControlValue(key: string, value: unknown): Promise<void> {
+    // Every control above is a toggle, so anything else means a definition and
+    // this method have drifted apart. Drop it rather than coercing it.
+    if (!isSettingKey(key) || typeof value !== "boolean") return;
+    this.plugin.settings[key] = value;
+    await this.plugin.saveSettings();
+  }
+}
+
+function isSettingKey(key: string): key is keyof AILabelSettings {
+  return key in DEFAULT_SETTINGS;
+}
