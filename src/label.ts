@@ -29,7 +29,8 @@ export function labelFromValue(value: unknown): AILabel | null {
 /** The label in a note's frontmatter, or `null` when it has none or one the plugin doesn't know. */
 export function labelIn(frontmatter: Frontmatter | null | undefined): AILabel | null {
   if (!frontmatter) return null;
-  const key = propertyKeys(frontmatter)[0];
+  // The exact name wins over the same name in another case.
+  const key = PROPERTY in frontmatter ? PROPERTY : propertyKeys(frontmatter)[0];
   return key === undefined ? null : labelFromValue(frontmatter[key]);
 }
 
@@ -41,8 +42,9 @@ export function setLabel(frontmatter: Frontmatter, label: AILabel | null): void 
   for (const key of propertyKeys(frontmatter)) {
     if (key !== PROPERTY || label === null) delete frontmatter[key];
   }
-  // A number, so the note reads `ai: 0` rather than `ai: "0"`.
-  if (label !== null) frontmatter[PROPERTY] = label === "0" ? 0 : label;
+  // Always text, so the note reads `ai: "0"` and not `ai: 0`. As a number, hand made would be
+  // the one label of another type, which Bases and Dataview filter and sort apart from the rest.
+  if (label !== null) frontmatter[PROPERTY] = label;
 }
 
 /** The `ai` property's keys, in any case. */

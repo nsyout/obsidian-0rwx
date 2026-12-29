@@ -68,7 +68,7 @@ You must have Node 26, npm, and `make`.
 
 | Property value | Label            | Stamp  |
 | -------------- | ---------------- | ------ |
-| `ai: 0`        | Hand made        | `ai:0` |
+| `ai: "0"`      | Hand made        | `ai:0` |
 | `ai: r`        | AI inspired      | `ai:r` |
 | `ai: w`        | AI collaboration | `ai:w` |
 | `ai: x`        | AI made          | `ai:x` |
@@ -78,6 +78,7 @@ The plugin reads the property as follows:
 
 - The property name can be in uppercase or lowercase. `AI: x` is the same as `ai: x`.
 - The value can be in uppercase or lowercase. `ai: X` is the same as `ai: x`.
+- `ai: 0` without quotation marks is the same as `ai: "0"`. The plugin writes the value with quotation marks. As a result, all four labels are text in Bases and in other plugins.
 - A different value is not a label. The note shows `ai:?`.
 
 ## Quick start
@@ -95,7 +96,7 @@ Each command applies to the active note. The command palette shows each command 
 
 | Command              | Result                                    | Not available when             |
 | -------------------- | ----------------------------------------- | ------------------------------ |
-| Hand made (0)        | Sets `ai: 0`.                             | The note has this label.       |
+| Hand made (0)        | Sets `ai: "0"`.                           | The note has this label.       |
 | AI inspired (r)      | Sets `ai: r`.                             | The note has this label.       |
 | AI collaboration (w) | Sets `ai: w`.                             | The note has this label.       |
 | AI made (x)          | Sets `ai: x`.                             | The note has this label.       |

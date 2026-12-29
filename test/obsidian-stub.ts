@@ -47,6 +47,8 @@ export interface StubCommand {
 export class Plugin {
   readonly commands: StubCommand[] = [];
   readonly settingTabs: unknown[] = [];
+  /** What the plugin handed to registerEvent, which Obsidian detaches on unload. */
+  readonly registeredEvents: unknown[] = [];
   savedData: unknown = null;
 
   constructor(
@@ -64,7 +66,7 @@ export class Plugin {
   }
 
   registerEvent(ref: unknown): void {
-    void ref;
+    this.registeredEvents.push(ref);
   }
 
   loadData(): Promise<unknown> {

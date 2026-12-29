@@ -24,6 +24,11 @@ export class FakeElement {
     if (cls) this.classes.add(cls);
   }
 
+  /** Whether the element is in a tree. A pane has no parent here, so only a child reports true. */
+  get isConnected(): boolean {
+    return this.parent !== null;
+  }
+
   /** Obsidian's HTMLElement.empty(). */
   empty(): void {
     for (const child of this.children) child.parent = null;

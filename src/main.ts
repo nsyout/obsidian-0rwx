@@ -21,20 +21,25 @@ export const DEFAULT_SETTINGS: AILabelSettings = {
   showUnlabeled: true,
 };
 
+const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof AILabelSettings)[];
+
 const WATERMARK_CLASS = "ai-label-watermark";
 /** On the pane a stamp sits in, so the stamp is placed against the pane. */
 const HOST_CLASS = "ai-label-host";
 
+/** A pane's stamp and the label it shows, `null` for `ai:?`. */
+interface Watermark {
+  stamp: HTMLElement;
+  label: AILabel | null;
+}
+
 export default class AILabelPlugin extends Plugin {
   settings: AILabelSettings = DEFAULT_SETTINGS;
   /** Each open note's stamp, kept so it is changed in place and removed on unload. */
-  private readonly watermarks = new WeakMap<MarkdownView, HTMLElement>();
+  private readonly watermarks = new WeakMap<MarkdownView, Watermark>();
 
   async onload(): Promise<void> {
-    this.settings = {
-      ...DEFAULT_SETTINGS,
-      ...((await this.loadData()) as Partial<AILabelSettings> | null),
-    };
+    this.settings = settingsFrom(await this.loadData());
 
     for (const label of LABELS) {
       this.addCommand({
@@ -62,9 +67,14 @@ export default class AILabelPlugin extends Plugin {
 
     this.addSettingTab(new AILabelSettingTab(this.app, this));
 
+    // A stamp changes when a pane shows another note, or when its note's label changes. The
+    // cache reports every note in the vault, during a sync hundreds at a time, so that event
+    // refreshes only the panes that show the note it names.
     this.registerEvent(this.app.workspace.on("layout-change", () => this.refreshWatermarks()));
     this.registerEvent(this.app.workspace.on("file-open", () => this.refreshWatermarks()));
-    this.registerEvent(this.app.metadataCache.on("changed", () => this.refreshWatermarks()));
+    this.registerEvent(
+      this.app.metadataCache.on("changed", (file) => this.refreshWatermarks(file)),
+    );
     this.app.workspace.onLayoutReady(() => this.refreshWatermarks());
   }
 
@@ -77,10 +87,13 @@ export default class AILabelPlugin extends Plugin {
     this.refreshWatermarks();
   }
 
-  /** The note in the active tab, `null` when it shows anything else. */
+  /**
+   * The note in the active tab, `null` when the tab shows anything else. Not
+   * `workspace.getActiveFile()`, which gives the last note that was active when the active tab
+   * has no file: a command would then change a note that is not on screen.
+   */
   private activeNote(): TFile | null {
-    const file = this.app.workspace.getActiveFile();
-    return file?.extension === "md" ? file : null;
+    return this.app.workspace.getActiveViewOfType(MarkdownView)?.file ?? null;
   }
 
   private labelOf(file: TFile): AILabel | null {
@@ -105,38 +118,52 @@ export default class AILabelPlugin extends Plugin {
       .filter((view): view is MarkdownView => view instanceof MarkdownView);
   }
 
-  /**
-   * A faint stamp of each open note's AI label in its top corner, so a reader notices it without
-   * it getting in the way. A note without a label gets a fainter `ai:?`, unless Settings turns
-   * that off.
-   */
-  private refreshWatermarks(): void {
+  /** Refreshes the stamp of every pane, or of only the panes that show `file`. */
+  private refreshWatermarks(file?: TFile): void {
     for (const view of this.markdownViews()) {
-      const label = view.file ? this.labelOf(view.file) : null;
-      const isShown =
-        this.settings.showWatermark &&
-        view.file !== null &&
-        (label !== null || this.settings.showUnlabeled);
-      if (!isShown) {
-        this.removeWatermark(view);
-        continue;
-      }
-      const stamp = this.watermarks.get(view) ?? view.contentEl.createDiv({ cls: WATERMARK_CLASS });
-      this.watermarks.set(view, stamp);
-      view.contentEl.toggleClass(HOST_CLASS, true);
-      stamp.setAttribute("aria-hidden", "true");
-      stamp.toggleClass("is-unlabeled", label === null);
-      stamp.empty();
-      stamp.createDiv({ cls: `${WATERMARK_CLASS}-code`, text: `ai:${label ?? "?"}` });
-      stamp.createDiv({
-        cls: `${WATERMARK_CLASS}-title`,
-        text: label ? TITLES[label] : "No label",
-      });
+      if (file && view.file?.path !== file.path) continue;
+      this.refreshWatermark(view);
     }
   }
 
+  /**
+   * A faint stamp of the note's AI label in the pane's top corner, so a reader notices it without
+   * it getting in the way. A note without a label gets a fainter `ai:?`, unless Settings turns
+   * that off.
+   */
+  private refreshWatermark(view: MarkdownView): void {
+    const label = view.file ? this.labelOf(view.file) : null;
+    const isShown =
+      this.settings.showWatermark &&
+      view.file !== null &&
+      (label !== null || this.settings.showUnlabeled);
+    if (!isShown) {
+      this.removeWatermark(view);
+      return;
+    }
+
+    const existing = this.watermarks.get(view);
+    // Something else can empty the pane, which takes the stamp out of it.
+    const isInPane = existing?.stamp.isConnected === true;
+    if (existing && isInPane && existing.label === label) return;
+
+    const stamp =
+      (isInPane ? existing?.stamp : undefined) ??
+      view.contentEl.createDiv({ cls: WATERMARK_CLASS });
+    this.watermarks.set(view, { stamp, label });
+    view.contentEl.toggleClass(HOST_CLASS, true);
+    stamp.setAttribute("aria-hidden", "true");
+    stamp.toggleClass("is-unlabeled", label === null);
+    stamp.empty();
+    stamp.createDiv({ cls: `${WATERMARK_CLASS}-code`, text: `ai:${label ?? "?"}` });
+    stamp.createDiv({
+      cls: `${WATERMARK_CLASS}-title`,
+      text: label ? TITLES[label] : "No label",
+    });
+  }
+
   private removeWatermark(view: MarkdownView): void {
-    this.watermarks.get(view)?.remove();
+    this.watermarks.get(view)?.stamp.remove();
     this.watermarks.delete(view);
     view.contentEl.toggleClass(HOST_CLASS, false);
   }
@@ -181,5 +208,16 @@ class AILabelSettingTab extends PluginSettingTab {
 }
 
 function isSettingKey(key: string): key is keyof AILabelSettings {
-  return key in DEFAULT_SETTINGS;
+  return (SETTING_KEYS as string[]).includes(key);
+}
+
+/** The saved settings, with the default for each one that is missing or not a switch. */
+function settingsFrom(saved: unknown): AILabelSettings {
+  const settings = { ...DEFAULT_SETTINGS };
+  if (typeof saved !== "object" || saved === null) return settings;
+  for (const key of SETTING_KEYS) {
+    const value = (saved as Record<string, unknown>)[key];
+    if (typeof value === "boolean") settings[key] = value;
+  }
+  return settings;
 }
