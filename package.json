@@ -1,6 +1,6 @@
 {
   "name": "obsidian-0rwx",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Say how much of a note AI made in Obsidian, following 0rwx.",
   "main": "main.js",
