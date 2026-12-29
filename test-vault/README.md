@@ -38,7 +38,7 @@ Do each check in editing view and in reading view.
 2. Make sure that the stamp is in the top right corner and does not cover the scroll bar.
 3. Open the command palette on `AI made.md`. Make sure that **AI made (x)** is not in the list.
 4. Open the command palette on `Unlabeled.md`. Make sure that **Remove label** is not in the list.
-5. Run **Hand made (0)** on `Unlabeled.md`. Make sure that the frontmatter contains `ai: 0` without quotation marks.
+5. Run **Hand made (0)** on `Unlabeled.md`. Make sure that the frontmatter contains `ai: "0"` with quotation marks.
 6. Run **AI made (x)** on `AI collaboration.md`. Make sure that the values of `title` and `tags` did not change. Obsidian writes `tags` as a list with one item on each line.
 7. Run **Remove label** on `AI made.md`. Make sure that Obsidian removes the frontmatter block.
 8. Run **AI inspired (r)** on `Capitals.md`. Make sure that the property name is `ai`.

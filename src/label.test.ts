@@ -10,6 +10,12 @@ describe("labelIn", () => {
     expect(labelIn({ AI: "x" })).toBe("x");
   });
 
+  it("reads ai before the same name in another case", () => {
+    expect(labelIn({ AI: "maybe", ai: "x" })).toBe("x");
+    expect(labelIn({ AI: "x", ai: "r" })).toBe("r");
+    expect(labelIn({ Ai: "w", AI: "x" })).toBe("w");
+  });
+
   it("is unknown without a known value", () => {
     expect(labelIn(undefined)).toBeNull();
     expect(labelIn({})).toBeNull();
@@ -38,10 +44,14 @@ describe("setLabel", () => {
     expect(note).toEqual({ title: "Plums", ai: "w" });
   });
 
-  it("writes hand made as a number, so the note reads ai: 0", () => {
+  it("writes hand made as text, so every label has the same type", () => {
     const note: Record<string, unknown> = {};
     setLabel(note, "0");
-    expect(note.ai).toBe(0);
+    expect(note.ai).toBe("0");
+
+    const numbered: Record<string, unknown> = { ai: 0 };
+    setLabel(numbered, "0");
+    expect(numbered.ai).toBe("0");
   });
 
   it("replaces a property written in another case with ai", () => {
