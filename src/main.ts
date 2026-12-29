@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS: AILabelSettings = {
 };
 
 const WATERMARK_CLASS = "ai-label-watermark";
+/** On the pane a stamp sits in, so the stamp is placed against the pane. */
+const HOST_CLASS = "ai-label-host";
 
 export default class AILabelPlugin extends Plugin {
   settings: AILabelSettings = DEFAULT_SETTINGS;
@@ -121,6 +123,7 @@ export default class AILabelPlugin extends Plugin {
       }
       const stamp = this.watermarks.get(view) ?? view.contentEl.createDiv({ cls: WATERMARK_CLASS });
       this.watermarks.set(view, stamp);
+      view.contentEl.toggleClass(HOST_CLASS, true);
       stamp.setAttribute("aria-hidden", "true");
       stamp.toggleClass("is-unlabeled", label === null);
       stamp.empty();
@@ -135,6 +138,7 @@ export default class AILabelPlugin extends Plugin {
   private removeWatermark(view: MarkdownView): void {
     this.watermarks.get(view)?.remove();
     this.watermarks.delete(view);
+    view.contentEl.toggleClass(HOST_CLASS, false);
   }
 }
 
