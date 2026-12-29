@@ -5,5 +5,6 @@
   "minAppVersion": "1.13.0",
   "description": "Say how much of a note AI made, following 0rwx: an ai property in its frontmatter and a watermark.",
   "author": "nsyout",
+  "authorUrl": "https://github.com/nsyout",
   "isDesktopOnly": false
 }
