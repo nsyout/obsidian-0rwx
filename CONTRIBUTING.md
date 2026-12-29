@@ -22,11 +22,11 @@ You must have Node 26, npm, and `make`. CI uses Node 26.
 | `npm run dev`   | Builds `main.js` again after each change.             |
 | `npm run build` | Does the type check, then builds `main.js`.           |
 | `npm run test`  | Runs the unit tests.                                  |
-| `npm run lint`  | Runs ESLint.                                          |
+| `npm run lint`  | Runs ESLint. A warning is a failure.                  |
 | `npm run qa`    | Runs all the checks. See [Checks](#checks).           |
 | `make help`     | Shows all the `make` targets.                         |
 
-`npm install` sets `core.hooksPath` to `.githooks`. As a result, `git push` runs `npm run qa` before each push.
+`npm install` sets `core.hooksPath` to `.githooks`. As a result, `git push` runs `npm run qa` before each push of a branch. A push that contains only tags does not run the checks.
 
 To push without the checks, use `git push --no-verify` or `SKIP_HOOKS=1 git push`.
 
@@ -210,11 +210,12 @@ If the script stops at step 6 or step 7, the script shows the command that disca
 
 The tag starts `.github/workflows/release.yml`. The workflow does these steps:
 
-1. Runs the type check, ESLint, the unit tests, the API floor check, and the dependency audit.
-2. Builds `main.js`.
-3. Stops if the version in `manifest.json` is not the same as the tag.
-4. Makes build provenance attestations for `main.js`, `manifest.json`, and `styles.css`.
-5. Publishes a GitHub release that contains those three files.
+1. Stops if the tagged commit is not on `main`.
+2. Runs the type check, ESLint, the unit tests, the API floor check, and the dependency audit.
+3. Builds `main.js`.
+4. Stops if the version in `manifest.json` is not the same as the tag.
+5. Makes build provenance attestations for `main.js`, `manifest.json`, and `styles.css`.
+6. Publishes a GitHub release that contains those three files.
 
 ## If a release stops
 
@@ -224,16 +225,18 @@ The tag starts `.github/workflows/release.yml`. The workflow does these steps:
 | The pull request does not merge.                          | Merge the pull request. Then run `make release`.                               |
 | The pull request merged, but no tag exists.               | Run `make release`. At the prompt `Finish releasing X.Y.Z?`, press Enter.      |
 | The script reports that the tag points to a different commit. | Run the `git tag -d` and `git push --delete` command that the script shows. Then run `make release`. |
+| The release workflow fails after the tag push.            | Correct the problem with a pull request. Run the `git push --delete` and `git tag -d` command that the script shows. Then run `make release`. |
 
 When `main` contains a version that has no tag, `make release` makes only the tag. In this state, the script does not run `npm run qa`.
 
 ## Version files
 
-Three files contain the version. The release workflow stops if `manifest.json` does not agree with the tag.
+Four files contain the version. The release workflow stops if `manifest.json` does not agree with the tag.
 
 | File            | Function                                                              |
 | --------------- | --------------------------------------------------------------------- |
 | `package.json`  | The source of the version for `npm version`.                          |
+| `package-lock.json` | `npm version` writes the version of `package.json` into this file. |
 | `manifest.json` | Obsidian reads this file to find an update.                           |
 | `versions.json` | Gives the `minAppVersion` that each version of the plugin needs.      |
 
