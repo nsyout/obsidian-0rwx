@@ -1,5 +1,5 @@
 /* The stamp of a note's AI label. It is the same gray for every label. */
-.view-content:has(> .ai-label-watermark) {
+.ai-label-host {
   position: relative;
 }
 

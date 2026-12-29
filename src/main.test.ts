@@ -241,6 +241,16 @@ describe("watermark", () => {
     expect(stamp(content)).toEqual({ lines: ["ai:0", "Hand made"], isUnlabeled: false });
   });
 
+  it("marks the pane only while it holds a stamp", async () => {
+    const vault = createVault();
+    const content = vault.open(note("Plums"));
+    const plugin = await load(vault);
+    expect(content.classes.has("ai-label-host")).toBe(true);
+
+    plugin.onunload();
+    expect(content.classes.has("ai-label-host")).toBe(false);
+  });
+
   it("is hidden from screen readers", async () => {
     const vault = createVault();
     const content = vault.open(note("Plums"));
